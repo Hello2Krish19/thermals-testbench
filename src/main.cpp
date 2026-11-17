@@ -22,15 +22,42 @@ Adafruit_MAX31865 rtd2 = Adafruit_MAX31865(PIN_RTD2_CS);
 const float DIVIDER_RATIO = 0.6f;
 
 // --- TIMING & LOGGING VARIABLES ---
-const unsigned long SAMPLE_INTERVAL_MS = 100; // 10 Hz logging rate
+const unsigned long SAMPLE_INTERVAL_MS   = 100;  // 10 Hz logging rate
+const unsigned long SD_RETRY_INTERVAL_MS = 500; // Check for hot-plugged SD every 2s
+const char* CSV_HEADER = "Time(ms),Temp1_C,Temp2_C,Pressure1_V,Pressure2_V,Flow_Pulses_100ms";
+
 volatile int flowPulseCount = 0;
 unsigned long lastSampleTime = 0;
+unsigned long lastSdRetryTime = 0;
 int flushCounter = 0;
 File dataFile;
 bool sdReady = false;
 
 void countFlowPulse() {
   flowPulseCount++;
+}
+
+bool initSDCard() {
+  if (!SD.begin(BUILTIN_SDCARD)) {
+    return false;
+  }
+
+  dataFile = SD.open("datalog.csv", FILE_WRITE);
+  if (!dataFile) {
+    return false;
+  }
+
+  // Explicitly seek to EOF so existing data is never truncated or overwritten
+  dataFile.seek(dataFile.size());
+
+  // Only write the CSV header if the file is brand new / empty
+  if (dataFile.size() == 0) {
+    dataFile.println(CSV_HEADER);
+  }
+
+  dataFile.flush();
+  Serial.println("SD card ready: appending to datalog.csv");
+  return true;
 }
 
 void setup() {
@@ -48,25 +75,21 @@ void setup() {
   rtd1.begin(MAX31865_3WIRE);
   rtd2.begin(MAX31865_3WIRE);
 
-  const char* csvHeader = "Time(ms),Temp1_C,Temp2_C,Pressure1_V,Pressure2_V,Flow_Pulses_100ms";
-
-  // Initialize Teensy 4.1 built-in microSD card slot
-  if (SD.begin(BUILTIN_SDCARD)) {
-    dataFile = SD.open("datalog.csv", FILE_WRITE);
-    if (dataFile) {
-      sdReady = true;
-      dataFile.println(csvHeader);
-      dataFile.flush();
-      Serial.println("SD card ready: logging to datalog.csv");
-    }
-  } else {
-    Serial.println("WARNING: No SD card detected. Streaming over USB Serial only.");
+  sdReady = initSDCard();
+  if (!sdReady) {
+    Serial.println("WARNING: No SD card detected. Streaming over USB Serial and retrying SD...");
   }
 
-  Serial.println(csvHeader);
+  Serial.println(CSV_HEADER);
 }
 
 void loop() {
+  // Retry SD initialization every 2 seconds if card was not present at boot
+  if (!sdReady && (millis() - lastSdRetryTime >= SD_RETRY_INTERVAL_MS)) {
+    lastSdRetryTime = millis();
+    sdReady = initSDCard();
+  }
+
   if (millis() - lastSampleTime >= SAMPLE_INTERVAL_MS) {
     lastSampleTime += SAMPLE_INTERVAL_MS;
 
@@ -95,13 +118,20 @@ void loop() {
                  String(sensorV2, 3) + "," +
                  String(currentPulses);
 
-    // 5. Write to SD card (flushing to flash every 1 second / 10 samples)
+    // 5. Append to SD card (flushing to flash every 1 second / 10 samples)
     if (sdReady) {
-      dataFile.println(row);
-      flushCounter++;
-      if (flushCounter >= 10) {
-        dataFile.flush();
-        flushCounter = 0;
+      size_t written = dataFile.println(row);
+      if (written == 0) {
+        // Card was removed mid-run; fall back to retry mode
+        dataFile.close();
+        sdReady = false;
+        Serial.println("WARNING: SD write failed (card removed?). Retrying...");
+      } else {
+        flushCounter++;
+        if (flushCounter >= 10) {
+          dataFile.flush();
+          flushCounter = 0;
+        }
       }
     }
 
