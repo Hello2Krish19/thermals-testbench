@@ -2,7 +2,9 @@
 #include <SD.h>
 
 
-
+// test pins (real)
+const int PIN_COOLANT_TEMP_1 = 18; // A4 (J14 pin 2, net *54)
+const int PIN_AIR_TEMP       = 19; // A5 (J15 pin 2, net *57)
 
 
 
@@ -52,6 +54,10 @@ void setup() {
   Serial.begin(115200);
   analogReadResolution(12); // 0 - 4095 resolution
 
+
+  pinMode(PIN_COOLANT_TEMP_1, INPUT);
+  pinMode(PIN_AIR_TEMP, INPUT);
+
   
   sdReady = initSDCard();
   if (!sdReady) {
@@ -73,6 +79,7 @@ void loop() {
 
     // 1. Read sensors
     int coolant1Raw = analogRead(PIN_COOLANT_1);
+    
 
 
 
