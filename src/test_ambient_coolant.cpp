@@ -12,7 +12,7 @@ const int PIN_AIR_TEMP       = 19; // A5 (J15 pin 2, net *57)
 // --- TIMING & LOGGING VARIABLES ---
 const unsigned long SAMPLE_INTERVAL_MS   = 100;  // 10 Hz logging rate
 const unsigned long SD_RETRY_INTERVAL_MS = 500; // Check for hot-plugged SD every 500ms
-const char* CSV_HEADER = "Time(ms),Coolant1_Raw,Coolant1_V";
+const char* CSV_HEADER = "Time(ms),Coolant1_Raw,Coolant1_V,Air_Raw,Air_V";
 const char* LOG_FILENAME = "testlog.csv";
 
 
@@ -78,7 +78,7 @@ void loop() {
     lastSampleTime += SAMPLE_INTERVAL_MS;
 
     // 1. Read sensors
-    int coolant1Raw = analogRead(PIN_COOLANT_1);
+    int coolant1Raw = analogRead(PIN_COOLANT_TEMP_1);
     float coolantV = coolantRaw * (3.3f / 4095.0f);
 
     // Read air temp (same conversion)
@@ -90,9 +90,9 @@ void loop() {
 
     // 4. Format CSV row
     String row = String(millis()) + "," +
-                 String(coolant1Raw) + ","
-                 String(coolantV, 3) + ","
-                 String(airRaw) + ","
+                 String(coolantRaw) + "," +
+                 String(coolantV, 3) + "," +
+                 String(airRaw) + "," +
                  String(airV, 3);
 
     // 5. Append to SD card (flushing to flash every 1 second / 10 samples)
