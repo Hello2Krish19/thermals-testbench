@@ -1,4 +1,7 @@
-// #include <Arduino.h>
+// Note all the pinouts below are inaccurate since electrical schematic was updated
+//needs to be fixed
+
+//#include <Arduino.h>
 // #include <SPI.h>
 // #include <SD.h>
 // #include <Adafruit_MAX31865.h>
