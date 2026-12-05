@@ -1,7 +1,5 @@
 #include <Arduino.h>
-#include <SPI.h>
 #include <SD.h>
-#include <Adafruit_MAX31865.h>
 
 // --- EXACT PIN DEFINITIONS FROM SCHEMATIC ---
 const int PIN_PRESSURE_1  = A3; // Teensy Pin 17 (J6)
@@ -25,6 +23,7 @@ const float DIVIDER_RATIO = 0.6f;
 const unsigned long SAMPLE_INTERVAL_MS   = 100;  // 10 Hz logging rate
 const unsigned long SD_RETRY_INTERVAL_MS = 500; // Check for hot-plugged SD every 2s
 const char* CSV_HEADER = "Time(ms),Temp1_C,Temp2_C,Pressure1_V,Pressure2_V,Flow_Pulses_100ms";
+const char* LOG_FILENAME = "datalog.csv";
 
 volatile int flowPulseCount = 0;
 unsigned long lastSampleTime = 0;
@@ -42,7 +41,7 @@ bool initSDCard() {
     return false;
   }
 
-  dataFile = SD.open("datalog.csv", FILE_WRITE);
+  dataFile = SD.open(LOG_FILENAME, FILE_WRITE);
   if (!dataFile) {
     return false;
   }
@@ -56,7 +55,7 @@ bool initSDCard() {
   }
 
   dataFile.flush();
-  Serial.println("SD card ready: appending to datalog.csv");
+  Serial.println("SD card ready: appending to " + LOG_FILENAME);
   return true;
 }
 
