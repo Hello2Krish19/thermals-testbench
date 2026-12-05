@@ -79,13 +79,15 @@ void loop() {
 
     // 1. Read sensors
     int coolant1Raw = analogRead(PIN_COOLANT_1);
+    float coolantV = coolantRaw * (3.3f / 4095.0f);
     
 
 
 
     // 4. Format CSV row
     String row = String(millis()) + "," +
-                 String(coolant1Raw) + ",";
+                 String(coolant1Raw) + ","
+                 String(coolantV, 3);
 
     // 5. Append to SD card (flushing to flash every 1 second / 10 samples)
     if (sdReady) {
