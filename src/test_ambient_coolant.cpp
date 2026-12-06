@@ -5,6 +5,8 @@
 // test pins (real)
 const int PIN_COOLANT_TEMP_1 = 18; // A4 (J14 pin 2, net *54)
 const int PIN_AIR_TEMP       = 19; // A5 (J15 pin 2, net *57)
+//surprise 2nd coolant temp
+const int PIN_COOLANT_TEMP_2 = 17; // A6 (J16 pin 2, net *60)
 
 
 
@@ -12,7 +14,7 @@ const int PIN_AIR_TEMP       = 19; // A5 (J15 pin 2, net *57)
 // --- TIMING & LOGGING VARIABLES ---
 const unsigned long SAMPLE_INTERVAL_MS   = 100;  // 10 Hz logging rate
 const unsigned long SD_RETRY_INTERVAL_MS = 500; // Check for hot-plugged SD every 500ms
-const char* CSV_HEADER = "Time(ms),Coolant1_Raw,Coolant1_V,Air_Raw,Air_V";
+const char* CSV_HEADER = "Time(ms),Coolant1_Raw,Coolant1_V,Coolant2_Raw,Coolant2_V,Air_Raw,Air_V";
 const char* LOG_FILENAME = "testlog.csv";
 
 
@@ -56,6 +58,7 @@ void setup() {
 
 
   pinMode(PIN_COOLANT_TEMP_1, INPUT);
+  pinMode(PIN_COOLANT_TEMP_2, INPUT);
   pinMode(PIN_AIR_TEMP, INPUT);
 
   
@@ -79,7 +82,10 @@ void loop() {
 
     // 1. Read sensors
     int coolant1Raw = analogRead(PIN_COOLANT_TEMP_1);
-    float coolantV = coolantRaw * (3.3f / 4095.0f);
+    float coolant1V = coolant1Raw * (3.3f / 4095.0f);
+
+    int coolant2Raw = analogRead(PIN_COOLANT_TEMP_2);
+    float coolant2V = coolant2Raw * (3.3f / 4095.0f);
 
     // Read air temp (same conversion)
     int airRaw = analogRead(PIN_AIR_TEMP);
@@ -90,8 +96,10 @@ void loop() {
 
     // 4. Format CSV row
     String row = String(millis()) + "," +
-                 String(coolantRaw) + "," +
-                 String(coolantV, 3) + "," +
+                 String(coolant1Raw) + "," +
+                 String(coolant1V, 3) + "," +
+                 String(coolant2Raw) + "," +
+                 String(coolant2V, 3) + "," +
                  String(airRaw) + "," +
                  String(airV, 3);
 
