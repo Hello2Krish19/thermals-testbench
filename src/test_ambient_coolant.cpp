@@ -5,8 +5,8 @@
 // test pins (real)
 const int PIN_COOLANT_TEMP_1 = 18; // A4 (J14 pin 2, net *54)
 const int PIN_AIR_TEMP       = 19; // A5 (J15 pin 2, net *57)
-//surprise 2nd coolant temp
-const int PIN_COOLANT_TEMP_2 = 17; // A6 (J16 pin 2, net *60)
+//surprise 2nd coolant temp!
+const int PIN_COOLANT_TEMP_2 = 17; // A6 (J13 pin 2, net *52)
 
 
 
